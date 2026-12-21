@@ -3,5 +3,5 @@ namespace WifiManager.Services;
 
 public interface IWifiScanner
 {
-    List<string> Scan();
+    Task<List<string>> ScanAsync();
 }

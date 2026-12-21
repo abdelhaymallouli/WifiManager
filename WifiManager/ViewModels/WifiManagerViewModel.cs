@@ -8,6 +8,9 @@ public class WifiManagerViewModel
     public string WifiListTitle { get; } = "Wifi List";
 
     public List<string> WifiList { get; } = new();
+    public string StatusMessage { get; private set; } = string.Empty;
+
+    public bool IsScanning { get; private set; }
 
 
 
@@ -18,8 +21,31 @@ public class WifiManagerViewModel
         _wifiScanner = wifiScanner;
     }
 
-    public void Initialize()
+    public async Task InitializeAsync()
     {
-        WifiList.AddRange(_wifiScanner.Scan().Distinct());
+        IsScanning = true;
+        var results = await _wifiScanner.ScanAsync();
+
+        PopulateWifiList(results);
+
+        IsScanning = false;
+    }
+
+    private void PopulateWifiList(IEnumerable<string> networks)
+    {
+        WifiList.AddRange(networks
+                .Distinct()
+                .Select(GetDisplayName)
+                );
+
+        if (WifiList.Count == 0)
+        {
+            StatusMessage = "No networks found";
+        }
+    }
+
+    private static string GetDisplayName(string name)
+    {
+        return String.IsNullOrEmpty(name) ? "Hidden Network" : name;
     }
 }
