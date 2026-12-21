@@ -23,20 +23,28 @@ public class WifiManagerViewModel
 
     public async Task InitializeAsync()
     {
-        IsScanning = true;
-        var results = await _wifiScanner.ScanAsync();
+        try
+        {
+            IsScanning = true;
+            var results = await _wifiScanner.ScanAsync();
 
-        PopulateWifiList(results);
-
-        IsScanning = false;
+            PopulateWifiList(results);
+        }
+        catch (Exception)
+        {
+            StatusMessage = "Unable to scan for networks";
+        }
+        finally
+        {
+            IsScanning = false;
+        }
     }
 
     private void PopulateWifiList(IEnumerable<string> networks)
     {
         WifiList.AddRange(networks
                 .Distinct()
-                .Select(GetDisplayName)
-                );
+                .Select(GetDisplayName));
 
         if (WifiList.Count == 0)
         {

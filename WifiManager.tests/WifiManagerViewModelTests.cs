@@ -108,5 +108,24 @@ namespace WifiManager.tests
 
             Assert.False(_viewModel.IsScanning);
         }
+
+        [Fact]
+        public async Task ShouldDisplayErrorMessage_WhenScanFails()
+        {
+            _scanner.ExceptionToThrow = new Exception("Scan failed");
+
+            await _viewModel.InitializeAsync();
+
+            Assert.Equal("Unable to scan for networks", _viewModel.StatusMessage);
+        }
+
+        [Fact]
+        public async Task ShouldStopScanning_WhenScanFails()
+        {
+            _scanner.ExceptionToThrow = new Exception("Scan failed");
+              
+            await _viewModel.InitializeAsync();
+            Assert.False(_viewModel.IsScanning);
+        }
     }
 }
