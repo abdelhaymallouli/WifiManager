@@ -1,15 +1,16 @@
-﻿using WifiManager.ViewModels;
+﻿using WifiManager.tests.TestDoubles;
+using WifiManager.ViewModels;
 
 namespace WifiManager.tests
 {
-    public class WifiManagerTests
+    public class WifiManagerViewModelTests
     {
         [Fact]
         public void WifiManager_ShouldHaveCorrectWifiTitle()
         {
-            var ViewModel = new WifiManagerViewModel();
+            var viewModel = new WifiManagerViewModel(new SpyWifiScanner());
 
-            var result = ViewModel.WifiTitle;
+            var result = viewModel.WifiListTitle;
 
             Assert.Equal("Wifi List", result);
         }
@@ -17,11 +18,23 @@ namespace WifiManager.tests
         [Fact]
         public void WifiListShouldBeEmptyInitially()
         {
-            var ViewModel = new WifiManagerViewModel();
+            var viewModel = new WifiManagerViewModel(new SpyWifiScanner());
 
-            var result = ViewModel.WifiList;
+            var result = viewModel.WifiList;
 
             Assert.Empty(result);
+        }
+
+        [Fact]
+        public void ShouldRequestWifiScan_WhenInitialized()
+       {
+            var scanner = new SpyWifiScanner(); 
+            var viewModel = new WifiManagerViewModel(scanner);
+            viewModel.Initialize();
+
+            Assert.True(scanner.ScanWasCalled);
+
+
         }
     }
 }
