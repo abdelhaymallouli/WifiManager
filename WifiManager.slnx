@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WifiManager.tests/WifiManager.tests.csproj" Id="c0f04b14-8f18-4c5f-8f5d-8f7e9a21505b" />
+  <Project Path="WifiManager/WifiManager.csproj" />
+</Solution>
