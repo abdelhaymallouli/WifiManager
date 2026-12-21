@@ -4,11 +4,13 @@ namespace WifiManager.tests.TestDoubles
 {
     internal class SpyWifiScanner : IWifiScanner
     {
+        public List<string> Networks { get; set; } = new();
         public bool ScanWasCalled { get; private set; }
 
-        public void Scan()
+        public List<string> Scan()
         {
             ScanWasCalled = true;
+            return Networks;
         }
     }
 }

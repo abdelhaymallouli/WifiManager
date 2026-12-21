@@ -33,8 +33,20 @@ namespace WifiManager.tests
             viewModel.Initialize();
 
             Assert.True(scanner.ScanWasCalled);
+        }
 
+        [Fact]
+        public void ShouldDisplayDescoveredNetworks_WhenScanIsCompleted()
+        {
+            var scanner = new SpyWifiScanner();
+            scanner.Networks = new List<string> { "Home_Wifi"};
 
+            var viewModel = new WifiManagerViewModel(scanner);
+
+            viewModel.Initialize();
+
+            Assert.Single(viewModel.WifiList);
+            Assert.Contains("Home_Wifi", viewModel.WifiList);
         }
     }
 }

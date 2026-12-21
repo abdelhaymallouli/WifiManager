@@ -20,6 +20,6 @@ public class WifiManagerViewModel
 
     public void Initialize()
     {
-        _wifiScanner.Scan();
+        WifiList.AddRange(_wifiScanner.Scan());
     }
 }
