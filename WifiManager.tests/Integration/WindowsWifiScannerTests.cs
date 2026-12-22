@@ -7,7 +7,7 @@ public class WindowsWifiScannerTests
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task ShouldReturnNetworkList_WhenScanningWindowsWifi()
+    public async Task Scan_Returns_a_Non_Null_Network_List()
     {
         var scanner = new WindowsWifiScanner();
 

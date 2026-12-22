@@ -1,6 +1,6 @@
 # WifiManager requirements
 
-**Current ticket — WIFI-001, in progress.** Next, connect the scanner to the laptop's Wi-Fi adapter. Discovery failures belong to WIFI-001. WIFI-009 covers failures when joining a selected network.
+**Current ticket — WIFI-001, in progress.** Current step — WPF-06, show scan progress. Discovery failures belong to WIFI-001. WIFI-009 covers failures when joining a selected network.
 
 ## Backlog
 
@@ -48,13 +48,26 @@ For each failure, check that the loading indicator disappears and the window rem
 
 ### Implementation and test evidence
 
-The [ViewModel](WifiManager/ViewModels/WifiManagerViewModel.cs) uses [IWifiScanner](WifiManager/Services/IWifiScanner.cs). The [unit tests](WifiManager.tests/WifiManagerViewModelTests.cs) use [SpyWifiScanner](WifiManager.tests/TestDoubles/SpyWifiScanner.cs) to simulate successful, delayed and failed scans. The current duplicate rule compares names only, with exact capitalization.
+The [ViewModel](WifiManager/ViewModels/MainWindowViewModel.cs) uses [IWifiScanner](WifiManager/Services/IWifiScanner.cs). The [unit tests](WifiManager.tests/MainWindowViewModelTests.cs) use [SpyWifiScanner](WifiManager.tests/TestDoubles/SpyWifiScanner.cs) to simulate successful, delayed and failed scans. The current duplicate rule compares names only, with exact capitalization.
 
 Run `dotnet test WifiManager.tests --no-restore` after restoring dependencies. Latest local run after the error-handling refactor passed all 13 cases, including the list title test. No real adapter or WPF window was exercised.
 
+The developer reported that the Windows integration test passed and inspected seven network names in the debugger. The test checks for a non-null result. The number of nearby networks varies.
+
+### WPF integration
+
+- [x] WPF-01 — Adding scan results notifies collection listeners. The developer reported 15 passing cases.
+- [x] WPF-02 — When MainWindow is constructed, its DataContext is a MainWindowViewModel. The developer reported 16 passing cases.
+- [x] WPF-03 — Bind the window title to the ViewModel's `Title` so the title bar displays “Wifi List”. The developer reported 17 passing cases.
+- [x] WPF-04 — Adding a name to `AvailableNetworks` updates the bound list without a manual refresh. The developer reported 18 passing cases.
+- [x] WPF-05 — The developer reported 19 passing cases and confirmed that nearby networks appeared automatically on startup.
+- [x] WPF-06 — Show the loading indicator during a scan and hide it after success. The developer reported 21 passing tests.
+- [x] WPF-06 — Verify that the indicator is hidden after a failed scan. The developer reported 22 passing tests before refactoring.
+- [ ] WPF-07 — Display status and error messages in the window.
+
 ### Remaining work before closing WIFI-001
 
-- [ ] Implement a Windows scanner and verify discovery on the laptop.
+- [x] Implement a Windows scanner and verify discovery on the laptop.
 - [ ] Distinguish missing hardware, disabled Wi-Fi and denied permission. Add tests for each case.
 - [ ] Connect [MainWindow](WifiManager/MainWindow.xaml) to the ViewModel, start scanning on open and display results, progress and messages.
 - [ ] Run the acceptance scenarios in the application and record the results here before closing the ticket.

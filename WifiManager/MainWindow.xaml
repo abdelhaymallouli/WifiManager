@@ -5,8 +5,25 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:WifiManager"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="{Binding Title}" Height="450" Width="800">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    </Window.Resources>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
+        <ProgressBar x:Name="ScanningProgressBar"
+             Grid.Row="0"
+             Height="5"
+             IsIndeterminate="True"
+             Visibility="{Binding IsScanning,
+                 Converter={StaticResource BoolToVisibility}}"/>
+
+        <ListBox x:Name="AvailableNetworksListBox"
+             Grid.Row="1"
+             ItemsSource="{Binding AvailableNetworks}"/>
     </Grid>
 </Window>
