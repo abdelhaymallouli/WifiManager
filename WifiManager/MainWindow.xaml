@@ -1,4 +1,4 @@
-﻿<Window x:Class="WifiManager.MainWindow"
+<Window x:Class="WifiManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -24,12 +24,42 @@
                  Converter={StaticResource BoolToVisibility}}"/>
 
         <ListBox x:Name="AvailableNetworksListBox"
-             Grid.Row="1"
-             ItemsSource="{Binding AvailableNetworks}"/>
+         Grid.Row="1"
+         ItemsSource="{Binding AvailableNetworks}"
+         HorizontalContentAlignment="Stretch">
 
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                           Text="{Binding DisplayName}"/>
+
+                        <TextBlock Grid.Column="1"
+                           Text="{Binding SignalStrength, StringFormat={}{0}%}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SignalStrength}"
+                                             Value="{x:Null}">
+                                            <Setter Property="Visibility"
+                                            Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
         <TextBlock x:Name="StatusMessageTextBlock"
-           Grid.Row="2"
-           Text="{Binding StatusMessage}"
-           Margin="10"/>
+                   Grid.Row="2"
+                   Text="{Binding StatusMessage}"
+                   Margin="10"/>
     </Grid>
 </Window>

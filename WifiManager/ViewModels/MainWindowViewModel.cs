@@ -1,4 +1,5 @@
-﻿using WifiManager.Services;
+using WifiManager.Models;
+using WifiManager.Services;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -11,7 +12,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 {
     public string Title { get; } = "Wifi List";
 
-    public ObservableCollection<string> AvailableNetworks { get; } = new();
+    public ObservableCollection<WifiNetwork> AvailableNetworks { get; } = new();
     private string _statusMessage = string.Empty;
     public string StatusMessage
     {
@@ -68,27 +69,15 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
-    private void PopulateAvailableNetworks(IEnumerable<string> networks)
+    private void PopulateAvailableNetworks(IEnumerable<WifiNetwork> networks)
     {
-        var displayNames = networks
-            .Distinct()
-            .Select(GetNetworkDisplayName);
+        AvailableNetworks.Clear();
 
-        foreach (var networkName in displayNames)
-        {
-            AvailableNetworks.Add(networkName);
-        }
-
+        foreach (var network in networks.DistinctBy(network => network.Name))
+            AvailableNetworks.Add(network);
 
         if (AvailableNetworks.Count == 0)
-        {
             StatusMessage = "No networks found";
-        }
-    }
-
-    private static string GetNetworkDisplayName(string networkName)
-    {
-        return String.IsNullOrEmpty(networkName) ? "Hidden Network" : networkName;
     }
 
     private void OnPropertyChanged(

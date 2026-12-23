@@ -1,7 +1,8 @@
-﻿
+using WifiManager.Models;
+
 namespace WifiManager.Services;
 
 public interface IWifiScanner
 {
-    Task<List<string>> ScanAsync();
+    Task<IReadOnlyList<WifiNetwork>> ScanAsync();
 }
