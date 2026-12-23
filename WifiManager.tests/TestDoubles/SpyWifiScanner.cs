@@ -1,4 +1,5 @@
-﻿using WifiManager.Services;
+using WifiManager.Models;
+using WifiManager.Services;
 
 namespace WifiManager.tests.TestDoubles
 {
@@ -6,11 +7,17 @@ namespace WifiManager.tests.TestDoubles
     {
         public bool ScanWasCalled { get; private set; }
 
-        public List<string> Networks { get; set; } = new();
+        private IReadOnlyList<WifiNetwork> _networks = [];
+
+        public void SetNetworks(params string[] names) => _networks = names.Select(name => new WifiNetwork(name)).ToList();
+        public void SetNetworks(params WifiNetwork[] networks)
+        {
+            _networks = networks;
+        }
 
         public Exception? ExceptionToThrow { get; set; }
 
-        private TaskCompletionSource<List<string>>? _completionSource;
+        private TaskCompletionSource<IReadOnlyList<WifiNetwork>>? _completionSource;
 
         public void DelayCompletion()
         {
@@ -19,20 +26,20 @@ namespace WifiManager.tests.TestDoubles
 
         public void CompleteScan()
         {
-            _completionSource?.SetResult(Networks);
+            _completionSource?.SetResult(_networks);
         }
 
-        public Task<List<string>> ScanAsync()
+        public Task<IReadOnlyList<WifiNetwork>> ScanAsync()
         {
             ScanWasCalled = true;
 
             if (ExceptionToThrow != null)
             {
-                return Task.FromException<List<string>>(ExceptionToThrow);
+                return Task.FromException<IReadOnlyList<WifiNetwork>>(ExceptionToThrow);
             }
 
             return _completionSource?.Task 
-                ?? Task.FromResult(Networks);
+                ?? Task.FromResult(_networks);
         }
     }
 }
