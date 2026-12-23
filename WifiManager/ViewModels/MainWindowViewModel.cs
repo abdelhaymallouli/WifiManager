@@ -12,7 +12,19 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public string Title { get; } = "Wifi List";
 
     public ObservableCollection<string> AvailableNetworks { get; } = new();
-    public string StatusMessage { get; private set; } = string.Empty;
+    private string _statusMessage = string.Empty;
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        private set
+        {
+            if (_statusMessage == value)
+                return;
+
+            _statusMessage = value;
+            OnPropertyChanged();
+        }
+    }
 
     private bool _isScanning;
     public bool IsScanning
