@@ -13,6 +13,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <ProgressBar x:Name="ScanningProgressBar"
@@ -25,5 +26,10 @@
         <ListBox x:Name="AvailableNetworksListBox"
              Grid.Row="1"
              ItemsSource="{Binding AvailableNetworks}"/>
+
+        <TextBlock x:Name="StatusMessageTextBlock"
+           Grid.Row="2"
+           Text="{Binding StatusMessage}"
+           Margin="10"/>
     </Grid>
 </Window>

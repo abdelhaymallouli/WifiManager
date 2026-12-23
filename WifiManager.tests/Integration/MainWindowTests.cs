@@ -2,6 +2,7 @@
 using System.Windows.Threading;
 using System.Windows.Controls;
 using WifiManager.tests.TestDoubles;
+using System.Windows;
 
 namespace WifiManager.tests.Integration;
 
@@ -134,6 +135,57 @@ public class MainWindowTests
 
         Assert.False(isVisible);
 
+    }
+
+    [WpfFact]
+    [Trait("Category", "Integration")]
+    public async Task Empty_Scan_Display_When_No_Networks_Found()
+    {
+        var scanner = new SpyWifiScanner();
+        var window = new MainWindow(scanner);
+
+        try
+        {
+            window.Show();
+
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+
+            var statusMessage = Assert.IsType<TextBlock>(
+                window.FindName("StatusMessageTextBlock"));
+
+            Assert.Equal("No networks found", statusMessage.Text);
+        }
+        finally
+            {
+            window.Close();
+        }
+    }
+
+
+    [WpfFact]
+    [Trait("Category", "Integration")]
+    public async Task Failed_Scan_Displays_an_Error_Message()
+    {
+        var scanner = new SpyWifiScanner();
+        scanner.ExceptionToThrow = new Exception("Scan failed");
+
+        var window = new MainWindow(scanner);
+
+        try
+        {
+            window.Show();
+
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+
+            var statusMessage = Assert.IsType<TextBlock>(
+                window.FindName("StatusMessageTextBlock"));
+
+            Assert.Equal("Unable to scan for networks", statusMessage.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
 
