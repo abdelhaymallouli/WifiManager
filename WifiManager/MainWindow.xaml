@@ -33,13 +33,17 @@
                     <Grid Margin="5">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="100"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Grid.Column="0"
                            Text="{Binding DisplayName}"/>
-
                         <TextBlock Grid.Column="1"
+                           Text="{Binding Security}"
+                           VerticalAlignment="Center"/>
+
+                        <TextBlock Grid.Column="2"
                            Text="{Binding SignalStrength, StringFormat={}{0}%}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">

@@ -37,8 +37,12 @@ public class MainWindowTests : IDisposable
         _scanner.CompleteScan();
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
 
-        var names = VisibleText(Control<ListBox>("AvailableNetworksListBox"));
-        Assert.Equal(new[] { "Café 5G", "Office" }, names.Order(StringComparer.Ordinal));
+        var list = Control<ListBox>("AvailableNetworksListBox");
+        var visibleText = VisibleText(list).ToList();
+
+        Assert.Equal(2, list.Items.Count);
+        Assert.Contains("Café 5G", visibleText);
+        Assert.Contains("Office", visibleText);
     }
 
     [WpfFact]
@@ -93,6 +97,24 @@ public class MainWindowTests : IDisposable
 
         Assert.Contains("80%", VisibleText(list));
     }
+
+    [WpfTheory]
+    [InlineData(NetworkSecurity.Secured, "Secured")]
+    [InlineData(NetworkSecurity.Open, "Open")]
+    [InlineData(NetworkSecurity.Unknown, "Unknown")]
+    public async Task Network_Displays_its_Security_Status(
+        NetworkSecurity security, string expectedStatus)
+    {
+        _scanner.SetNetworks(new WifiNetwork("Home", Security: security));
+
+        await OpenWindowAsync();
+
+        var list = Control<ListBox>("AvailableNetworksListBox");
+
+        Assert.Contains(expectedStatus, VisibleText(list));
+    }
+
+     
 
     private async Task OpenWindowAsync()
     {

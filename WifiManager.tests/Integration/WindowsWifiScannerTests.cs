@@ -1,4 +1,6 @@
 using WifiManager.Services;
+using ManagedNativeWifi;
+using WifiManager.Models;
 
 namespace WifiManager.tests.Integration;
 
@@ -34,4 +36,30 @@ public class WindowsWifiScannerTests
             Assert.InRange(network.SignalStrength.Value, 0, 100);
         });
     }
+
+
+    [Fact]
+    public async Task Discovered_Networks_Match_Windows_Security_Status()
+    {
+        var scanner = new WindowsWifiScanner();
+
+        var networks = await scanner.ScanAsync();
+
+        var windowsNetworks = NativeWifi.EnumerateAvailableNetworks()
+            .ToList();
+
+        Assert.NotEmpty(networks);
+
+        foreach (var network in networks)
+        {
+            var expected = windowsNetworks
+                .Where(w => w.Ssid.ToString() == network.Name)
+                .Select(w => w.IsSecurityEnabled
+                    ? NetworkSecurity.Secured
+                    : NetworkSecurity.Open);
+
+            Assert.Contains(network.Security, expected);
+        }
+    }
+
 }

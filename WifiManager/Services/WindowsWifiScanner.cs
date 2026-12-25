@@ -12,7 +12,7 @@ public class WindowsWifiScanner : IWifiScanner
         if (!scannedInterfaceIds.Any())
         {
             throw new InvalidOperationException(
-                "No wifi Adapter Completed the scan");
+                "No WiFi adapter completed the scan.");
         }
 
         return NativeWifi.EnumerateAvailableNetworks()
@@ -22,8 +22,12 @@ public class WindowsWifiScanner : IWifiScanner
 
     private static WifiNetwork MaptoWifiNetwork(AvailableNetworkInfo network)
     {
+        var security = network.IsSecurityEnabled
+             ? NetworkSecurity.Secured
+             : NetworkSecurity.Open;
         return new WifiNetwork(network.Ssid.ToString() ?? string.Empty,
-                network.SignalQuality);
+                network.SignalQuality,
+                security);
     } 
 } 
     
