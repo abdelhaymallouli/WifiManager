@@ -63,6 +63,28 @@ public class ConnectionTests
         Assert.Equal(network, _model.ConnectedNetwork);
     }
 
+    [Fact]
+    public async Task Wrong_Network_Does_Not_Count_as_Success()
+    {
+        _model.SelectedNetwork = _home;
+        _connection.Active = new WifiNetwork("Office");
+        _connection.Completion.SetResult();
+        await _model.ConnectAsync("test-only");
+        Assert.Equal("Office", _model.ConnectedNetwork?.Name);
+        Assert.NotEmpty(_model.StatusMessage);
+        Assert.True(_model.CanConnect);
+    }
+
+    [Fact]
+    public async Task Timeout_Allows_Retry()
+    {
+        _model.SelectedNetwork = _home;
+        _connection.Completion.SetException(new TimeoutException());
+        await _model.ConnectAsync("test-only");
+        Assert.Contains("timed out", _model.StatusMessage);
+        Assert.True(_model.CanConnect);
+    }
+
     private sealed class FakeConnection : IWifiConnection
     {
         public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
