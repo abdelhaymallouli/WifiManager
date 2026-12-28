@@ -1,5 +1,4 @@
 ﻿
-
 namespace WifiManager.Models;
 
 public enum NetworkSecurity

@@ -1,91 +1,89 @@
-using WifiManager.Models;
-using WifiManager.Services;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-
+using WifiManager.Commands;
+using WifiManager.Models;
+using WifiManager.Services;
 
 namespace WifiManager.ViewModels;
 
-
 public class MainWindowViewModel : INotifyPropertyChanged
 {
-    public string Title { get; } = "Wifi List";
-
-    public ObservableCollection<WifiNetwork> AvailableNetworks { get; } = new();
-    private string _statusMessage = string.Empty;
-    public string StatusMessage
-    {
-        get => _statusMessage;
-        private set
-        {
-            if (_statusMessage == value)
-                return;
-
-            _statusMessage = value;
-            OnPropertyChanged();
-        }
-    }
-
-    private bool _isScanning;
-    public bool IsScanning
-    {
-        get => _isScanning;
-        private set
-        {
-            if (_isScanning == value)
-                return;
-
-            _isScanning = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     private readonly IWifiScanner _wifiScanner;
+    private string _message = string.Empty;
+    private bool _scanning;
 
     public MainWindowViewModel(IWifiScanner wifiScanner)
     {
         _wifiScanner = wifiScanner;
+        RefreshCommand = new AsyncRelayCommand(RefreshNetworksAsync, () => !IsBusy);
     }
 
-    public async Task InitializeAsync()
+    public string Title => "Wifi List";
+    public ObservableCollection<WifiNetwork> AvailableNetworks { get; } = new();
+    public AsyncRelayCommand RefreshCommand { get; }
+    public bool IsScanning => _scanning;
+    public bool IsBusy => IsScanning;
+
+    public string StatusMessage
     {
+        get => _message;
+        private set => SetProperty(ref _message, value);
+    }
+
+    public async Task RefreshNetworksAsync()
+    {
+        if (IsBusy) return;
+        _scanning = true;
+        Notify(nameof(IsScanning));
+        UpdateActions();
+        StatusMessage = string.Empty;
         try
         {
-            IsScanning = true;
-            var discoveredNetworks = await _wifiScanner.ScanAsync();
+            var results = await _wifiScanner.ScanAsync();
+            AvailableNetworks.Clear();
+            foreach (var network in results.DistinctBy(n => (n.Name, n.Security)))
+                AvailableNetworks.Add(network);
 
-            PopulateAvailableNetworks(discoveredNetworks);
+            if (AvailableNetworks.Count == 0)
+                StatusMessage = "No networks found";
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            StatusMessage = "Unable to scan for networks";
+            AvailableNetworks.Clear();
+            StatusMessage = FailureMessage(error, "Unable to scan for networks");
         }
         finally
         {
-            IsScanning = false;
+            _scanning = false;
+            Notify(nameof(IsScanning));
+            UpdateActions();
         }
     }
 
-    private void PopulateAvailableNetworks(IEnumerable<WifiNetwork> networks)
+    private static string FailureMessage(Exception error, string fallback) => error switch
     {
-        AvailableNetworks.Clear();
+        WifiOperationException => error.Message,
+        UnauthorizedAccessException => "Wi-Fi access denied. Check Windows location permissions.",
+        TimeoutException => "The Wi-Fi request timed out. Try again.",
+        _ => fallback
+    };
 
-        foreach (var network in networks.DistinctBy(network => network.Name))
-            AvailableNetworks.Add(network);
-
-        if (AvailableNetworks.Count == 0)
-            StatusMessage = "No networks found";
+    private void UpdateActions()
+    {
+        Notify(nameof(IsBusy));
+        RefreshCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnPropertyChanged(
-        [CallerMemberName] string? propertyName = null)
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
-        PropertyChanged?.Invoke(this,
-           new PropertyChangedEventArgs(propertyName));
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        Notify(name);
+        return true;
     }
 
-
+    private void Notify(string? name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
