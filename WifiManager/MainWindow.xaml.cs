@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using WifiManager.Services;
 using WifiManager.ViewModels;
 
@@ -15,6 +16,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _model = new MainWindowViewModel(scanner);
         Loaded += OnWindowLoaded;
+        Closed += (_, _) =>
+        {
+            NetworkPassword.Clear();
+        };
     }
 
     private async void OnWindowLoaded(object sender, RoutedEventArgs e)
@@ -23,9 +28,12 @@ public partial class MainWindow : Window
         await _model.RefreshNetworksAsync();
     }
 
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        NetworkPassword?.Clear();
 
     private void CancelSelection(object sender, RoutedEventArgs e)
     {
+        NetworkPassword.Clear();
         _model.SelectedNetwork = null;
     }
 

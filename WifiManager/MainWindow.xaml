@@ -32,7 +32,7 @@
         <ListBox x:Name="AvailableNetworksListBox"
          Grid.Row="2" SelectionMode="Single"
          SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}"
-         IsEnabled="{Binding CanSelect}"
+         SelectionChanged="OnSelectionChanged" IsEnabled="{Binding CanSelect}"
          ItemsSource="{Binding AvailableNetworks}"
          HorizontalContentAlignment="Stretch">
 
@@ -78,6 +78,10 @@
             <StackPanel IsEnabled="{Binding CanSelect}">
                 <TextBlock Text="{Binding SelectedNetwork.DisplayName, TargetNullValue=Select a network, FallbackValue=Select a network}"
                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <StackPanel Visibility="{Binding RequiresPassword, Converter={StaticResource BoolToVisibility}}">
+                    <Label Target="{Binding ElementName=NetworkPassword}" Content="_Password" Padding="0,4"/>
+                    <PasswordBox x:Name="NetworkPassword" Padding="5" MaxLength="64"/>
+                </StackPanel>
             </StackPanel>
         </DockPanel>
     </Grid>

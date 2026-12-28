@@ -192,6 +192,23 @@ public class MainWindowTests : IDisposable
         Assert.Empty(Control<TextBlock>("StatusMessageTextBlock").Text);
     }
 
+    [WpfFact]
+    public async Task Selecting_a_Secured_Network_Shows_a_Masked_Password_Field()
+    {
+        _scanner.SetNetworks(new WifiNetwork("Home", 81, NetworkSecurity.Secured),
+            new WifiNetwork("Cafe", 80, NetworkSecurity.Open));
+        await OpenWindowAsync();
+        var list = Control<ListBox>("AvailableNetworksListBox");
+        list.SelectedIndex = 0;
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        var password = Control<PasswordBox>("NetworkPassword");
+        Assert.True(password.IsVisible);
+        password.Password = "test-only";
+        list.SelectedIndex = 1;
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        Assert.False(password.IsVisible);
+        Assert.Empty(password.Password);
+    }
     private Button RefreshButton => Control<Button>("RefreshButton");
 
     private async Task ClickRefreshAsync()

@@ -8,6 +8,7 @@ public sealed record WifiNetwork(
     public Guid AdapterId { get; init; }
     public string? ProfileName { get; init; }
     public string? SsidHex { get; init; }
+    public bool NeedsPassword => Security == NetworkSecurity.Secured && string.IsNullOrEmpty(ProfileName);
 
     public bool Matches(WifiNetwork? other) => other != null &&
         Name == other.Name && Security == other.Security &&

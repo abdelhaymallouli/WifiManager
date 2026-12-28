@@ -26,6 +26,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public bool IsScanning => _scanning;
     public bool IsBusy => IsScanning;
     public bool CanSelect => !IsBusy;
+    public bool RequiresPassword => SelectedNetwork?.NeedsPassword == true;
 
     public WifiNetwork? SelectedNetwork
     {
@@ -33,6 +34,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         set
         {
             if (!SetProperty(ref _selected, value)) return;
+            Notify(nameof(RequiresPassword));
         }
     }
 
