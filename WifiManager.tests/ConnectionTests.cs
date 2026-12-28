@@ -61,6 +61,7 @@ public class ConnectionTests
         _connection.Completion.SetResult();
         await attempt;
         Assert.Equal(network, _model.ConnectedNetwork);
+        Assert.True(_model.CanDisconnect);
     }
 
     [Fact]
@@ -85,16 +86,44 @@ public class ConnectionTests
         Assert.True(_model.CanConnect);
     }
 
+    [Fact]
+    public async Task Disconnect_Clears_the_Confirmed_Connection()
+    {
+        _connection.Active = _home;
+        await _model.UpdateConnectionAsync();
+        Assert.True(_model.CanDisconnect);
+        await _model.DisconnectAsync();
+        Assert.Null(_model.ConnectedNetwork);
+        Assert.False(_model.CanDisconnect);
+    }
+
+    [Fact]
+    public async Task Failed_Disconnect_Preserves_the_Actual_Connection()
+    {
+        _connection.Active = _home;
+        _connection.RefuseDisconnect = true;
+        await _model.UpdateConnectionAsync();
+        await _model.DisconnectAsync();
+        Assert.Equal(_home, _model.ConnectedNetwork);
+        Assert.NotEmpty(_model.StatusMessage);
+    }
+
     private sealed class FakeConnection : IWifiConnection
     {
         public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public WifiNetwork? Active { get; set; }
+        public bool RefuseDisconnect { get; set; }
         public int Requests { get; private set; }
         public Task<WifiNetwork?> CurrentAsync() => Task.FromResult(Active);
         public Task ConnectAsync(WifiNetwork network, string password)
         {
             Requests++;
             return Completion.Task;
+        }
+        public Task DisconnectAsync(WifiNetwork network)
+        {
+            if (!RefuseDisconnect) Active = null;
+            return Task.CompletedTask;
         }
     }
 }
