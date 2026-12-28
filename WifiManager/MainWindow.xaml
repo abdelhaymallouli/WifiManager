@@ -74,6 +74,7 @@
         <DockPanel Grid.Row="4">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button Content="Cancel" Click="CancelSelection" IsEnabled="{Binding CanSelect}"/>
+                <Button x:Name="ConnectButton" Content="Connect" Click="Connect" IsEnabled="{Binding CanConnect}"/>
             </StackPanel>
             <StackPanel IsEnabled="{Binding CanSelect}">
                 <TextBlock Text="{Binding SelectedNetwork.DisplayName, TargetNullValue=Select a network, FallbackValue=Select a network}"

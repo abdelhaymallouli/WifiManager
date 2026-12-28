@@ -9,12 +9,12 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _model;
 
-    public MainWindow() : this(new WindowsWifiScanner()) { }
+    public MainWindow() : this(new WindowsWifiScanner(), new WindowsWifiConnection()) { }
 
-    public MainWindow(IWifiScanner scanner)
+    public MainWindow(IWifiScanner scanner, IWifiConnection? connection = null)
     {
         InitializeComponent();
-        DataContext = _model = new MainWindowViewModel(scanner);
+        DataContext = _model = new MainWindowViewModel(scanner, connection);
         Loaded += OnWindowLoaded;
         Closed += (_, _) =>
         {
@@ -37,4 +37,10 @@ public partial class MainWindow : Window
         _model.SelectedNetwork = null;
     }
 
+    private async void Connect(object sender, RoutedEventArgs e)
+    {
+        var password = NetworkPassword.Password;
+        NetworkPassword.Clear();
+        await _model.ConnectAsync(password);
+    }
 }

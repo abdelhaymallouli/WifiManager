@@ -199,6 +199,7 @@ public class MainWindowTests : IDisposable
             new WifiNetwork("Cafe", 80, NetworkSecurity.Open));
         await OpenWindowAsync();
         var list = Control<ListBox>("AvailableNetworksListBox");
+        Assert.False(Control<Button>("ConnectButton").IsEnabled);
         list.SelectedIndex = 0;
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         var password = Control<PasswordBox>("NetworkPassword");

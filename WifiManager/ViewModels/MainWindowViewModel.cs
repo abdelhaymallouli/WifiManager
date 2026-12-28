@@ -10,13 +10,19 @@ namespace WifiManager.ViewModels;
 public class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly IWifiScanner _wifiScanner;
+    private readonly IWifiConnection? _connection;
     private WifiNetwork? _selected;
+    private WifiNetwork? _connected;
     private string _message = string.Empty;
+    private string? _operation;
     private bool _scanning;
+    private bool _statusUnknown;
 
-    public MainWindowViewModel(IWifiScanner wifiScanner)
+    public MainWindowViewModel(IWifiScanner wifiScanner, IWifiConnection? connection = null)
     {
         _wifiScanner = wifiScanner;
+        _connection = connection;
+        _statusUnknown = connection != null;
         RefreshCommand = new AsyncRelayCommand(RefreshNetworksAsync, () => !IsBusy);
     }
 
@@ -24,9 +30,13 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public ObservableCollection<WifiNetwork> AvailableNetworks { get; } = new();
     public AsyncRelayCommand RefreshCommand { get; }
     public bool IsScanning => _scanning;
-    public bool IsBusy => IsScanning;
+    public bool IsBusy => IsScanning || _operation != null;
     public bool CanSelect => !IsBusy;
     public bool RequiresPassword => SelectedNetwork?.NeedsPassword == true;
+    public bool CanConnect => !IsBusy && _connection != null &&
+        SelectedNetwork is { Security: not NetworkSecurity.Unknown } target &&
+        !target.Matches(ConnectedNetwork);
+    public WifiNetwork? ConnectedNetwork => _connected;
 
     public WifiNetwork? SelectedNetwork
     {
@@ -35,6 +45,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         {
             if (!SetProperty(ref _selected, value)) return;
             Notify(nameof(RequiresPassword));
+            Notify(nameof(CanConnect));
         }
     }
 
@@ -77,6 +88,62 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
+    public Task ConnectAsync(string password)
+    {
+        if (!CanConnect || SelectedNetwork is not { } target) return Task.CompletedTask;
+        if (target.NeedsPassword && string.IsNullOrEmpty(password))
+        {
+            StatusMessage = "Enter the network password.";
+            return Task.CompletedTask;
+        }
+        return ChangeConnectionAsync(target, target.NeedsPassword ? password : string.Empty);
+    }
+
+    private async Task ChangeConnectionAsync(WifiNetwork target, string password)
+    {
+        _operation = $"Connecting to {target.DisplayName}…";
+        StatusMessage = string.Empty;
+        UpdateActions();
+        try
+        {
+            await _connection!.ConnectAsync(target, password);
+        }
+        catch (Exception)
+        {
+            StatusMessage = "Connection failed.";
+        }
+        finally
+        {
+            await ReadConnectionAsync();
+            _operation = null;
+            UpdateActions();
+        }
+
+        if (StatusMessage.Length == 0 && (_statusUnknown || !target.Matches(_connected)))
+            StatusMessage = "Windows did not confirm the connection.";
+    }
+
+    private async Task ReadConnectionAsync()
+    {
+        WifiNetwork? current;
+        bool unknown;
+        try
+        {
+            current = await _connection!.CurrentAsync();
+            unknown = false;
+        }
+        catch (Exception)
+        {
+            current = null;
+            unknown = true;
+        }
+        if ((current == _connected && unknown == _statusUnknown)) return;
+        _statusUnknown = unknown;
+        _connected = current;
+        Notify(nameof(ConnectedNetwork));
+        UpdateActions();
+    }
+
     private static string FailureMessage(Exception error, string fallback) => error switch
     {
         WifiOperationException => error.Message,
@@ -89,6 +156,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     {
         Notify(nameof(IsBusy));
         Notify(nameof(CanSelect));
+        Notify(nameof(CanConnect));
         RefreshCommand.NotifyCanExecuteChanged();
     }
 
