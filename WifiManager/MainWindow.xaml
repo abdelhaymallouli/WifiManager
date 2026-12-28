@@ -22,6 +22,7 @@
         <DockPanel Margin="0,0,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}"/>
+                <Button x:Name="DisconnectButton" Content="Disconnect" Command="{Binding DisconnectCommand}"/>
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="Wi-Fi networks" FontSize="21" FontWeight="SemiBold"/>

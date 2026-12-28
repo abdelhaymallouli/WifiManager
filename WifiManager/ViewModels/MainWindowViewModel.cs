@@ -26,15 +26,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
         _connection = connection;
         _statusUnknown = connection != null;
         RefreshCommand = new AsyncRelayCommand(RefreshNetworksAsync, () => !IsBusy);
+        DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => CanDisconnect);
     }
 
     public string Title => "Wifi List";
     public ObservableCollection<WifiNetwork> AvailableNetworks { get; } = new();
     public AsyncRelayCommand RefreshCommand { get; }
+    public AsyncRelayCommand DisconnectCommand { get; }
     public bool IsScanning => _scanning;
     public bool IsBusy => IsScanning || _operation != null;
     public bool CanSelect => !IsBusy;
     public bool RequiresPassword => SelectedNetwork?.NeedsPassword == true;
+    public bool CanDisconnect => !IsBusy && ConnectedNetwork != null && !_statusUnknown;
     public bool CanConnect => !IsBusy && _connection != null &&
         SelectedNetwork is { Security: not NetworkSecurity.Unknown } target &&
         !target.Matches(ConnectedNetwork);
@@ -100,22 +103,30 @@ public class MainWindowViewModel : INotifyPropertyChanged
             StatusMessage = "Enter the network password.";
             return Task.CompletedTask;
         }
-        return ChangeConnectionAsync(target, target.NeedsPassword ? password : string.Empty);
+        return ChangeConnectionAsync(target, true, target.NeedsPassword ? password : string.Empty);
     }
 
-    private async Task ChangeConnectionAsync(WifiNetwork target, string password)
+    public Task DisconnectAsync() => CanDisconnect && ConnectedNetwork is { } current
+        ? ChangeConnectionAsync(current, false, string.Empty) : Task.CompletedTask;
+
+    private async Task ChangeConnectionAsync(WifiNetwork target, bool connect, string password)
     {
         _revision++;
-        _operation = $"Connecting to {target.DisplayName}…";
+        _operation = connect ? $"Connecting to {target.DisplayName}…" : "Disconnecting…";
         StatusMessage = string.Empty;
         UpdateActions();
         try
         {
-            await _connection!.ConnectAsync(target, password);
+            if (connect)
+                await _connection!.ConnectAsync(target, password);
+            else
+                await _connection!.DisconnectAsync(target);
         }
         catch (Exception error)
         {
-            StatusMessage = FailureMessage(error, "Connection failed. Check the password and network availability.");
+            StatusMessage = FailureMessage(error, connect
+                ? "Connection failed. Check the password and network availability."
+                : "Unable to disconnect. Try again.");
         }
         finally
         {
@@ -124,8 +135,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
             UpdateActions();
         }
 
-        if (StatusMessage.Length == 0 && (_statusUnknown || !target.Matches(_connected)))
-            StatusMessage = "Windows did not confirm the connection.";
+        if (StatusMessage.Length == 0 && (_statusUnknown || target.Matches(_connected) != connect))
+            StatusMessage = connect ? "Windows did not confirm the connection." : "Windows did not confirm disconnection.";
     }
 
     public async Task UpdateConnectionAsync()
@@ -172,7 +183,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
         Notify(nameof(IsBusy));
         Notify(nameof(CanSelect));
         Notify(nameof(CanConnect));
+        Notify(nameof(CanDisconnect));
         RefreshCommand.NotifyCanExecuteChanged();
+        DisconnectCommand.NotifyCanExecuteChanged();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

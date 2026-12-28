@@ -48,4 +48,14 @@ public sealed class WindowsWifiConnection : IWifiConnection
         var profile = TemporaryWifiProfile.Create(match, password);
         await TemporaryWifiProfile.ConnectAsync(id, Convert.ToHexString(match.Ssid.ToBytes()), profile, Timeout);
     });
+
+    public Task DisconnectAsync(WifiNetwork network) => Task.Run(async () =>
+    {
+        var (_, active) = NativeWifi.GetCurrentConnection(network.AdapterId);
+        if (active == null || Convert.ToHexString(active.Ssid.ToBytes()) != network.SsidHex ||
+            active.ProfileName != network.ProfileName)
+            throw new WifiOperationException("The active network changed. Check the current connection.");
+        if (!await NativeWifi.DisconnectNetworkAsync(network.AdapterId, Timeout))
+            throw new WifiOperationException("Windows could not disconnect. Try again.");
+    });
 }
