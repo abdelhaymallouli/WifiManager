@@ -10,6 +10,7 @@ namespace WifiManager.ViewModels;
 public class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly IWifiScanner _wifiScanner;
+    private WifiNetwork? _selected;
     private string _message = string.Empty;
     private bool _scanning;
 
@@ -24,6 +25,16 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public AsyncRelayCommand RefreshCommand { get; }
     public bool IsScanning => _scanning;
     public bool IsBusy => IsScanning;
+    public bool CanSelect => !IsBusy;
+
+    public WifiNetwork? SelectedNetwork
+    {
+        get => _selected;
+        set
+        {
+            if (!SetProperty(ref _selected, value)) return;
+        }
+    }
 
     public string StatusMessage
     {
@@ -41,15 +52,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
         try
         {
             var results = await _wifiScanner.ScanAsync();
+            var selection = SelectedNetwork;
             AvailableNetworks.Clear();
             foreach (var network in results.DistinctBy(n => (n.Name, n.Security)))
                 AvailableNetworks.Add(network);
 
+            SelectedNetwork = selection == null ? null : AvailableNetworks.FirstOrDefault(selection.Matches);
             if (AvailableNetworks.Count == 0)
                 StatusMessage = "No networks found";
         }
         catch (Exception error)
         {
+            SelectedNetwork = null;
             AvailableNetworks.Clear();
             StatusMessage = FailureMessage(error, "Unable to scan for networks");
         }
@@ -72,6 +86,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private void UpdateActions()
     {
         Notify(nameof(IsBusy));
+        Notify(nameof(CanSelect));
         RefreshCommand.NotifyCanExecuteChanged();
     }
 

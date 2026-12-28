@@ -9,6 +9,9 @@ public sealed record WifiNetwork(
     public string? ProfileName { get; init; }
     public string? SsidHex { get; init; }
 
+    public bool Matches(WifiNetwork? other) => other != null &&
+        Name == other.Name && Security == other.Security &&
+        (SsidHex == null || other.SsidHex == null || SsidHex == other.SsidHex);
 
     public string DisplayName => 
         string.IsNullOrEmpty(Name) ? "Hidden Network" : Name;
