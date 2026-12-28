@@ -4,7 +4,8 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using WifiManager.tests.TestDoubles;
 using WifiManager.Models;
-using System.Formats.Asn1;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 
 namespace WifiManager.tests.Integration;
 
@@ -115,6 +116,94 @@ public class MainWindowTests : IDisposable
     }
 
      
+
+    [WpfFact]
+    public async Task Refresh_Button_Replaces_Displayed_Networks()
+    {
+        _scanner.SetNetworks("Home");
+        await OpenWindowAsync();
+        _scanner.SetNetworks(new WifiNetwork("Office", 72, NetworkSecurity.Secured));
+
+        await ClickRefreshAsync();
+
+        Assert.Equal(2, _scanner.ScanCount);
+        var list = Control<ListBox>("AvailableNetworksListBox");
+        Assert.Single(list.Items);
+        var text = VisibleText(list).ToList();
+        Assert.Contains("Office", text);
+        Assert.Contains("72%", text);
+        Assert.Contains("Secured", text);
+    }
+
+    [WpfFact]
+    public async Task Refresh_Button_is_Disabled_during_Startup_Scan()
+    {
+        _scanner.DelayCompletion();
+        await OpenWindowAsync();
+        try
+        {
+            Assert.False(RefreshButton.IsEnabled);
+        }
+        finally
+        {
+            _scanner.CompleteScan();
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        }
+    }
+
+    [WpfFact]
+    public async Task Refresh_Shows_Progress_and_Keeps_Previous_Results_Until_Completion()
+    {
+        _scanner.SetNetworks("Home");
+        await OpenWindowAsync();
+        _scanner.DelayCompletion();
+
+        await ClickRefreshAsync();
+        try
+        {
+            Assert.False(RefreshButton.IsEnabled);
+            Assert.True(Control<ProgressBar>("ScanningProgressBar").IsVisible);
+            Assert.Contains("Home", VisibleText(Control<ListBox>("AvailableNetworksListBox")));
+        }
+        finally
+        {
+            _scanner.CompleteScan();
+            await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        }
+
+        Assert.True(RefreshButton.IsEnabled);
+    }
+
+    [WpfFact]
+    public async Task Failed_Refresh_Allows_Retry()
+    {
+        _scanner.SetNetworks("Home");
+        await OpenWindowAsync();
+        _scanner.ExceptionToThrow = new Exception("Scan failed");
+
+        await ClickRefreshAsync();
+
+        Assert.Empty(Control<ListBox>("AvailableNetworksListBox").Items);
+        Assert.Equal("Unable to scan for networks", Control<TextBlock>("StatusMessageTextBlock").Text);
+        Assert.True(RefreshButton.IsEnabled);
+        _scanner.ExceptionToThrow = null;
+        await ClickRefreshAsync();
+        Assert.Contains("Home", VisibleText(Control<ListBox>("AvailableNetworksListBox")));
+        Assert.Empty(Control<TextBlock>("StatusMessageTextBlock").Text);
+    }
+
+    private Button RefreshButton => Control<Button>("RefreshButton");
+
+    private async Task ClickRefreshAsync()
+    {
+        var button = RefreshButton;
+        Assert.True(button.IsVisible);
+        Assert.Equal("Refresh", button.Content);
+        var peer = new ButtonAutomationPeer(button);
+        var invoke = Assert.IsAssignableFrom<IInvokeProvider>(peer.GetPattern(PatternInterface.Invoke));
+        invoke.Invoke();
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+    }
 
     private async Task OpenWindowAsync()
     {

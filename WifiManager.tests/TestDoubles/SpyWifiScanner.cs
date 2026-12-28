@@ -5,7 +5,8 @@ namespace WifiManager.tests.TestDoubles
 {
     internal class SpyWifiScanner : IWifiScanner
     {
-        public bool ScanWasCalled { get; private set; }
+        public int ScanCount { get; private set; }
+        public bool ScanWasCalled => ScanCount > 0;
 
         private IReadOnlyList<WifiNetwork> _networks = [];
 
@@ -31,7 +32,7 @@ namespace WifiManager.tests.TestDoubles
 
         public Task<IReadOnlyList<WifiNetwork>> ScanAsync()
         {
-            ScanWasCalled = true;
+            ScanCount++;
 
             if (ExceptionToThrow != null)
             {

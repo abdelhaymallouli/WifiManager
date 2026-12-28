@@ -5,6 +5,13 @@ namespace WifiManager.tests;
 
 public class WifiNetworkTests
 {
+    [Fact]
+    public void Unnamed_Networks_Display_Hidden_Network()
+    {
+        var network = new WifiNetwork(string.Empty);
+
+        Assert.Equal("Hidden Network", network.DisplayName);
+    }
 
     [Fact]
     public void Network_Keeps_Signal_Strength()

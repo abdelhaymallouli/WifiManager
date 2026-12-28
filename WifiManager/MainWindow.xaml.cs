@@ -1,32 +1,28 @@
-﻿using WifiManager.Services;
-using WifiManager.ViewModels;
 using System.Windows;
+using WifiManager.Services;
+using WifiManager.ViewModels;
 
-namespace WifiManager
+namespace WifiManager;
+
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    private readonly MainWindowViewModel _model;
+
+    public MainWindow() : this(new WindowsWifiScanner()) { }
+
+    public MainWindow(IWifiScanner scanner)
     {
-        public MainWindow() : this(new WindowsWifiScanner())
-        {
-        }
-
-        public MainWindow(IWifiScanner wifiScanner)
-        {
-            InitializeComponent();
-            DataContext = new MainWindowViewModel(wifiScanner);
-
-            Loaded += OnWindowLoaded;
-        }
-
-        public async void OnWindowLoaded(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainWindowViewModel viewModel)
-            {
-                await viewModel.InitializeAsync();
-            }
-        }
+        InitializeComponent();
+        DataContext = _model = new MainWindowViewModel(scanner);
+        Loaded += OnWindowLoaded;
     }
+
+    private async void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnWindowLoaded;
+        await _model.RefreshNetworksAsync();
+    }
+
+
+
 }

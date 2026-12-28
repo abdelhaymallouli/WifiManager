@@ -1,3 +1,4 @@
+using WifiManager.Models;
 using WifiManager.tests.TestDoubles;
 using WifiManager.ViewModels;
 
@@ -14,7 +15,7 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void Network_List_is_Initially_Empty()
+    public void Available_Networks_are_Initially_Empty()
     {
         Assert.Empty(_viewModel.AvailableNetworks);
     }
@@ -24,21 +25,10 @@ public class MainWindowViewModelTests
     {
         _scanner.SetNetworks("Home", "Home", "home");
 
-        await _viewModel.InitializeAsync();
+        await _viewModel.RefreshNetworksAsync();
 
         var names = _viewModel.AvailableNetworks.Select(network => network.Name);
         Assert.Equal(new[] { "Home", "home" }, names.Order(StringComparer.Ordinal));
-    }
-
-    [Fact]
-    public async Task Hidden_Networks_Display_a_Default_Name()
-    {
-        _scanner.SetNetworks("");
-
-        await _viewModel.InitializeAsync();
-
-        var network = Assert.Single(_viewModel.AvailableNetworks);
-        Assert.Equal("Hidden Network", network.DisplayName);
     }
 
     [Fact]
@@ -46,14 +36,140 @@ public class MainWindowViewModelTests
     {
         _scanner.SetNetworks("Home", "Office");
 
-        await _viewModel.InitializeAsync();
+        await _viewModel.RefreshNetworksAsync();
 
         _scanner.SetNetworks("Home");
 
-        await _viewModel.InitializeAsync();
+        await _viewModel.RefreshNetworksAsync();
 
         var network = Assert.Single(_viewModel.AvailableNetworks);
 
         Assert.Equal("Home", network.Name);
+    }
+
+    [Fact]
+    public async Task Refresh_Updates_Network_Signal_Strength()
+    {
+        _scanner.SetNetworks(new WifiNetwork("Home", 80));
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.SetNetworks(new WifiNetwork("Home", 45));
+        await _viewModel.RefreshNetworksAsync();
+
+        var network = Assert.Single(_viewModel.AvailableNetworks);
+
+        Assert.Equal(45, network.SignalStrength);
+    }
+
+    [Fact]
+    public async Task Refresh_is_Ignored_While_Scanning()
+    {
+        _scanner.DelayCompletion();
+
+        var firstScan = _viewModel.RefreshNetworksAsync();
+        var secondScan = _viewModel.RefreshNetworksAsync();
+
+
+        _scanner.CompleteScan();
+        await Task.WhenAll(firstScan, secondScan);
+
+        Assert.Equal(1, _scanner.ScanCount);
+    }
+
+    [Fact]
+    public async Task Failed_Refreach_Clears_Previous_Networks()
+    {
+        _scanner.SetNetworks("Home", "Office");
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.ExceptionToThrow = new Exception("Scan Failed");
+
+        await _viewModel.RefreshNetworksAsync();
+
+        Assert.Empty(_viewModel.AvailableNetworks);
+    }
+
+    [Fact]
+    public async Task Previous_Networks_Remain_Visible_during_Refresh()
+    {
+        _scanner.SetNetworks("Home", "Office");
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.SetNetworks("Cafe");
+        _scanner.DelayCompletion();
+
+        var refresh = _viewModel.RefreshNetworksAsync();
+
+        try
+        {
+            var names = _viewModel.AvailableNetworks
+                .Select(network => network.Name);
+
+            Assert.Equal(new[] { "Home", "Office" }, names);
+        }
+        finally
+        {
+            _scanner.CompleteScan();
+            await refresh;
+        }
+    }
+
+    [Fact]
+    public async Task Refresh_Clears_the_Previous_Error_Message()
+    {
+        _scanner.ExceptionToThrow = new Exception("Scan failed");
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.ExceptionToThrow = null;
+        _scanner.DelayCompletion();
+
+        var refresh = _viewModel.RefreshNetworksAsync();
+
+        try
+        {
+            Assert.Empty(_viewModel.StatusMessage);
+        }
+        finally
+        {
+            _scanner.CompleteScan();
+            await refresh;
+        }
+    }
+
+    [Fact]
+    public async Task Refresh_Recovers_after_a_Previous_Failure()
+    {
+        _scanner.ExceptionToThrow = new Exception("Scan failed");
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.ExceptionToThrow = null;
+        _scanner.SetNetworks("Home", "Office");
+
+        await _viewModel.RefreshNetworksAsync();
+
+        var names = _viewModel.AvailableNetworks
+            .Select(network => network.Name);
+
+        Assert.Equal(new[] { "Home", "Office" }, names);
+    }
+
+    [Fact]
+    public async Task Refresh_Updates_Network_Security()
+    {
+        _scanner.SetNetworks(new WifiNetwork("Home", Security: NetworkSecurity.Open));
+        await _viewModel.RefreshNetworksAsync();
+
+        _scanner.SetNetworks(new WifiNetwork("Home", Security: NetworkSecurity.Secured));
+        await _viewModel.RefreshNetworksAsync();
+
+        Assert.Equal(NetworkSecurity.Secured, Assert.Single(_viewModel.AvailableNetworks).Security);
+    }
+
+    [Fact]
+    public void Executing_Refresh_Command_Requests_a_Scan()
+    {
+        _viewModel.RefreshCommand.Execute(null);
+
+        Assert.Equal(1, _scanner.ScanCount);
     }
 }
