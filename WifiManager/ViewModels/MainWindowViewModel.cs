@@ -113,9 +113,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
         {
             await _connection!.ConnectAsync(target, password);
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            StatusMessage = "Connection failed.";
+            StatusMessage = FailureMessage(error, "Connection failed. Check the password and network availability.");
         }
         finally
         {
