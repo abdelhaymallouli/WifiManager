@@ -16,7 +16,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private string _message = string.Empty;
     private string? _operation;
     private bool _scanning;
+    private bool _checking;
     private bool _statusUnknown;
+    private int _revision;
 
     public MainWindowViewModel(IWifiScanner wifiScanner, IWifiConnection? connection = null)
     {
@@ -37,6 +39,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SelectedNetwork is { Security: not NetworkSecurity.Unknown } target &&
         !target.Matches(ConnectedNetwork);
     public WifiNetwork? ConnectedNetwork => _connected;
+    public string ConnectionStatus => _operation ?? (_statusUnknown ? "Connection status unavailable" :
+        _connected == null ? "Disconnected" : $"Connected to {_connected.DisplayName}");
 
     public WifiNetwork? SelectedNetwork
     {
@@ -101,6 +105,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     private async Task ChangeConnectionAsync(WifiNetwork target, string password)
     {
+        _revision++;
         _operation = $"Connecting to {target.DisplayName}…";
         StatusMessage = string.Empty;
         UpdateActions();
@@ -123,8 +128,17 @@ public class MainWindowViewModel : INotifyPropertyChanged
             StatusMessage = "Windows did not confirm the connection.";
     }
 
+    public async Task UpdateConnectionAsync()
+    {
+        if (_connection == null || _checking || _operation != null) return;
+        _checking = true;
+        try { await ReadConnectionAsync(); }
+        finally { _checking = false; }
+    }
+
     private async Task ReadConnectionAsync()
     {
+        var revision = _revision;
         WifiNetwork? current;
         bool unknown;
         try
@@ -137,7 +151,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
             current = null;
             unknown = true;
         }
-        if ((current == _connected && unknown == _statusUnknown)) return;
+        if (revision != _revision || (current == _connected && unknown == _statusUnknown)) return;
         _statusUnknown = unknown;
         _connected = current;
         Notify(nameof(ConnectedNetwork));
@@ -154,6 +168,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     private void UpdateActions()
     {
+        Notify(nameof(ConnectionStatus));
         Notify(nameof(IsBusy));
         Notify(nameof(CanSelect));
         Notify(nameof(CanConnect));
