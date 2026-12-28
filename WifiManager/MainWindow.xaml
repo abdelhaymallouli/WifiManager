@@ -31,6 +31,8 @@
                      Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}"/>
         <ListBox x:Name="AvailableNetworksListBox"
          Grid.Row="2" SelectionMode="Single"
+         SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}"
+         IsEnabled="{Binding CanSelect}"
          ItemsSource="{Binding AvailableNetworks}"
          HorizontalContentAlignment="Stretch">
 
@@ -69,5 +71,14 @@
         </ListBox>
         <TextBlock x:Name="StatusMessageTextBlock" Grid.Row="3" Text="{Binding StatusMessage}"
                    Foreground="#913C15" TextWrapping="Wrap" Margin="0,8"/>
+        <DockPanel Grid.Row="4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="Cancel" Click="CancelSelection" IsEnabled="{Binding CanSelect}"/>
+            </StackPanel>
+            <StackPanel IsEnabled="{Binding CanSelect}">
+                <TextBlock Text="{Binding SelectedNetwork.DisplayName, TargetNullValue=Select a network, FallbackValue=Select a network}"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DockPanel>
     </Grid>
 </Window>

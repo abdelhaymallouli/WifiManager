@@ -24,5 +24,9 @@ public partial class MainWindow : Window
     }
 
 
+    private void CancelSelection(object sender, RoutedEventArgs e)
+    {
+        _model.SelectedNetwork = null;
+    }
 
 }
